@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevGeek.IT Prompt Generator</title>
+    <style>
+        /* Обнуляем отступы и задаем системный шрифт */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Фон из Space Black.html (оригинал) */
+        body {
+            width: 100vw; 
+            height: 100vh;
+            background: linear-gradient(180deg, #061226 0%, #071428 100%);
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            position: relative; 
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Mono', Monaco, 'Courier New', monospace;
+        }
+
+        /* Текстура металла (оригинал) */
+        body::after {
+            content: ""; 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            opacity: 0.02; 
+            pointer-events: none; 
+            z-index: 1;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* ГЛАВНЫЙ КОНТЕЙНЕР - центрируем всё */
+        .main-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 50px;
+            z-index: 100;
+            position: relative;
+            padding: 20px;
+        }
+
+        /* КОНТЕЙНЕР ДЛЯ ПАНЕЛЕЙ И ТЕРМИНАЛА */
+        .main-layout-container {
+            display: flex; 
+            align-items: center; 
+            gap: 50px; 
+            z-index: 100;
+            position: relative;
+            width: 100%;
+            max-width: 2500px;
+            justify-content: center;
+            height: 700px;
+        }
+
+        /* СТИЛИ ОБЩЕЙ ПАНЕЛИ - стиль MacBook */
+        .presets-panel {
+            width: 500px; 
+            height: 700px;
+            background: rgba(30, 30, 30, 0.95); 
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            border-radius: 12px;
+            display: flex; 
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* ШАПКА ПАНЕЛИ - стиль macOS */
+        .panel-header {
+            background: rgba(45, 45, 45, 0.95); 
+            height: 44px;
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.9); 
+            font-size: 13px; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            flex-shrink: 0;
+            font-weight: 500;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        /* ТЕЛО ПАНЕЛИ */
+        .panel-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+            scrollbar-width: thin; 
+            scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+        }
+
+        .panel-body::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .panel-body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .panel-body::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        .panel-body::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .presets-list { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+        }
+
+        .glass-tile {
+            min-height: 95px; 
+            padding: 18px 20px; 
+            background: rgba(255, 255, 255, 0.03); 
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px; 
+            position: relative; 
+            display: flex; 
+            align-items: flex-start; 
+            overflow: hidden;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .glass-tile:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .glass-tile.selected {
+            background: rgba(80, 250, 123, 0.08);
+            border-color: rgba(80, 250, 123, 0.4);
+            box-shadow: 0 4px 20px rgba(80, 250, 123, 0.15);
+        }
+
+        .check-wrapper { 
+            position: absolute; 
+            top: 18px; 
+            right: 20px; 
+            z-index: 10; 
+        }
+        
+        .custom-check {
+            appearance: none; 
+            width: 18px; 
+            height: 18px; 
+            border: 1.5px solid rgba(255, 255, 255, 0.3); 
+            border-radius: 5px; 
+            background: transparent; 
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .custom-check:hover {
+            border-color: rgba(80, 250, 123, 0.6);
+        }
+        
+        .custom-check:checked { 
+            background: #50fa7b; 
+            border-color: #50fa7b;
+            box-shadow: 0 0 15px rgba(80, 250, 123, 0.4);
+        }
+        
+        .custom-check:checked::after { 
+            content: ''; 
+            position: absolute; 
+            top: 4px;
+            left: 4px;
+            width: 8px;
+            height: 5px;
+            border: 2px solid #000;
+            border-top: none;
+            border-right: none;
+            transform: rotate(-45deg);
+        }
+        
+        .custom-check:disabled { 
+            cursor: not-allowed; 
+            opacity: 0.5;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .p-text { 
+            color: rgba(255, 255, 255, 0.9); 
+            font-size: 12px; 
+            line-height: 1.6; 
+            padding-right: 30px; 
+            display: block; 
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', Consolas, monospace;
+            letter-spacing: 0.3px;
+        }
+
+        /* ПОДСКАЗКА ВНУТРИ - минималистичный стиль macOS */
+        .glass-tile::after {
+            content: attr(data-tip); 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            background: rgba(30, 30, 30, 0.98); 
+            color: rgba(255, 255, 255, 0.95); 
+            padding: 18px 20px;
+            font-size: 11px; 
+            line-height: 1.5; 
+            display: flex; 
+            align-items: center;
+            opacity: 0; 
+            pointer-events: none; 
+            transition: opacity 0.25s ease; 
+            z-index: 5;
+            border-radius: 10px;
+            border: 1px solid rgba(80, 250, 123, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        
+        .glass-tile:hover::after { 
+            opacity: 1; 
+        }
+
+        /* ТЕРМИНАЛ - стиль macOS Terminal */
+        .terminal {
+            width: 1200px; 
+            height: 700px; 
+            background: rgba(30, 30, 30, 0.98);
+            border-radius: 14px; 
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5),
+                        0 0 0 1px rgba(255, 255, 255, 0.05);
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+            z-index: 10;
+            position: relative;
+        }
+
+        .terminal-header { 
+            background: rgba(40, 40, 40, 0.95); 
+            height: 44px; 
+            display: flex; 
+            align-items: center; 
+            padding: 0 20px; 
+            position: relative; 
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        
+        .buttons { 
+            display: flex; 
+            gap: 8px; 
+        }
+        
+        .buttons span { 
+            width: 12px; 
+            height: 12px; 
+            border-radius: 50%; 
+            transition: all 0.2s ease;
+        }
+        
+        .close { 
+            background: #ff5f56; 
+        } 
+        
+        .minimize { 
+            background: #ffbd2e; 
+        } 
+        
+        .maximize { 
+            background: #27c93f; 
+        }
+        
+        .title { 
+            position: absolute; 
+            width: 100%; 
+            text-align: center; 
+            color: rgba(255, 255, 255, 0.7); 
+            font-size: 13px; 
+            font-weight: 400;
+            left: 0; 
+            pointer-events: none; 
+            letter-spacing: 0.5px;
+        }
+        
+        .terminal-body { 
+            flex-grow: 1; 
+            padding: 30px; 
+            color: rgba(255, 255, 255, 0.95); 
+            font-size: 18px; 
+            outline: none; 
+            white-space: pre-wrap; 
+            caret-color: #50fa7b; 
+            overflow-y: auto;
+            line-height: 1.7;
+            position: relative;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', Consolas, monospace;
+            background: transparent;
+        }
+
+        /* Плейсхолдер в терминале - стиль macOS */
+        .terminal-placeholder {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            right: 30px;
+            color: rgba(255, 255, 255, 0.25);
+            font-size: 15px;
+            font-style: normal;
+            font-weight: 400;
+            pointer-events: none;
+            text-align: center;
+            padding: 15px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            letter-spacing: 0.3px;
+        }
+
+        /* КНОПКИ ПОД ТЕРМИНАЛОМ - стиль macOS */
+        .terminal-controls {
+            position: relative;
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+            margin-top: 30px;
+        }
+
+        .control-btn {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 10px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            min-width: 170px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-btn:active {
+            transform: translateY(0);
+            transition-duration: 0.1s;
+        }
+
+        .control-btn.generate:hover {
+            background: rgba(80, 250, 123, 0.15);
+            border-color: rgba(80, 250, 123, 0.3);
+        }
+
+        .control-btn.copy:hover {
+            background: rgba(255, 179, 71, 0.15);
+            border-color: rgba(255, 179, 71, 0.3);
+        }
+
+        .control-btn.clear:hover {
+            background: rgba(255, 107, 107, 0.15);
+            border-color: rgba(255, 107, 107, 0.3);
+        }
+
+        .control-btn.save:hover {
+            background: rgba(142, 84, 233, 0.15);
+            border-color: rgba(142, 84, 233, 0.3);
+        }
+
+        /* МОДАЛЬНОЕ ОКНО - стиль macOS */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none; justify-content: center; align-items: center;
+            z-index: 1000; 
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+        }
+
+        .modal-content {
+            width: 900px; height: 700px;
+            background: rgba(30, 30, 30, 0.95); 
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+        }
+
+        .modal-header {
+            background: rgba(45, 45, 45, 0.95); 
+            padding: 24px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .modal-title {
+            color: rgba(255, 255, 255, 0.95); 
+            font-size: 16px; 
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .close-modal {
+            background: rgba(255, 95, 86, 0.2); 
+            color: rgba(255, 255, 255, 0.9); 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            width: 32px; 
+            height: 32px;
+            border-radius: 50%; 
+            cursor: pointer; 
+            font-size: 18px; 
+            display: flex;
+            align-items: center; 
+            justify-content: center;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .close-modal:hover {
+            background: rgba(255, 95, 86, 0.4);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .modal-body {
+            flex-grow: 1; 
+            padding: 30px; 
+            overflow-y: auto;
+            color: rgba(255, 255, 255, 0.95); 
+            font-size: 15px; 
+            line-height: 1.7;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', Consolas, monospace;
+            white-space: pre-wrap;
+            background: transparent;
+        }
+
+        /* Кнопка копирования в модальном окне */
+        .copy-btn {
+            position: absolute;
+            top: 24px;
+            right: 30px;
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .copy-btn:hover {
+            background: rgba(80, 250, 123, 0.15);
+            border-color: rgba(80, 250, 123, 0.3);
+            transform: translateY(-1px);
+        }
+
+        /* Уведомления - стиль macOS */
+        .notification {
+            position: fixed;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 16px 30px;
+            background: rgba(45, 45, 45, 0.95);
+            color: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-weight: 500;
+            font-size: 14px;
+            z-index: 10000;
+            animation: slideDown 0.4s cubic-bezier(0.4, 0, 0.2, 1), fadeOut 0.4s ease 2.5s forwards;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            min-width: 280px;
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+        }
+
+        @keyframes slideDown {
+            from { transform: translate(-50%, -100%); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        /* Футер - минималистичный */
+        .footer-text { 
+            position: absolute; 
+            bottom: 25px; 
+            color: rgba(255, 255, 255, 0.15); 
+            font-size: 11px; 
+            letter-spacing: 1px;
+            z-index: 10; 
+            font-weight: 400;
+        }
+
+        /* Инструкция - минималистичная */
+        .instruction {
+            position: absolute;
+            top: 40px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            text-align: center;
+            width: 100%;
+            padding: 14px;
+            background: rgba(30, 30, 30, 0.3);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            max-width: 1200px;
+            margin: 0 auto;
+            z-index: 50;
+            letter-spacing: 0.5px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .instruction span {
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+        }
+
+        /* Минималистичные номера пресетов */
+        .preset-number {
+            position: absolute;
+            top: 18px;
+            left: 20px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Модальное окно -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title">✨ Сгенерированный промпт</div>
+            <button class="close-modal" id="closeModal">×</button>
+        </div>
+        <div class="modal-body" id="generatedPrompt">
+            <!-- Здесь будет сгенерированный промпт -->
+        </div>
+        <button class="copy-btn" id="copyBtn">📋 Копировать</button>
+    </div>
+</div>
+
+<!-- Главный контейнер -->
+<div class="main-container">
+    
+    <!-- Инструкция над всем интерфейсом -->
+    <div class="instruction">
+        <span>💡</span> Выберите пресеты → Введите описание → Нажмите кнопку генерации
+    </div>
+    
+    <!-- Контейнер с панелями и терминалом -->
+    <div class="main-layout-container">
+        <!-- ПАНЕЛЬ СЛЕВА -->
+        <div class="presets-panel" id="qualityPanel">
+            <div class="panel-header">🎨 КАЧЕСТВО ИЗОБРАЖЕНИЯ</div>
+            <div class="panel-body">
+                <div class="presets-list" id="qualityList">
+                    <!-- Пресеты будут добавлены через JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ТЕРМИНАЛ -->
+        <div class="terminal">
+            <div class="terminal-header">
+                <div class="buttons">
+                    <span class="close"></span>
+                    <span class="minimize"></span>
+                    <span class="maximize"></span>
+                </div>
+                <div class="title">AI Prompt Generator • MacBook M5 Pro</div>
+            </div>
+            <div class="terminal-body" contenteditable="true" spellcheck="false" id="terminalBody"></div>
+            <!-- Прозрачный футер-плейсхолдер -->
+            <div class="terminal-placeholder" id="terminalPlaceholder">
+                Опишите здесь, что вы хотите создать...
+            </div>
+        </div>
+
+        <!-- ПАНЕЛЬ СПРАВА -->
+        <div class="presets-panel" id="cameraPanel">
+            <div class="panel-header">📷 ПАРАМЕТРЫ КАМЕРЫ</div>
+            <div class="panel-body">
+                <div class="presets-list" id="cameraList">
+                    <!-- Пресеты будут добавлены через JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Кнопки управления под терминалом -->
+    <div class="terminal-controls">
+        <button class="control-btn generate" id="generateBtn">
+            <span>🚀</span> Сгенерировать промпт
+        </button>
+        <button class="control-btn copy" id="copyTerminalBtn">
+            <span>📋</span> Скопировать текст
+        </button>
+        <button class="control-btn clear" id="clearBtn">
+            <span>🗑️</span> Очистить
+        </button>
+        <button class="control-btn save" id="saveBtn">
+            <span>💾</span> Сохранить
+        </button>
+    </div>
+</div>
+
+<!-- Футер -->
+<div class="footer-text">
+    © 2026 DevGeek.IT. All rights reserved.
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.getElementById('terminalBody');
+        const terminalPlaceholder = document.getElementById('terminalPlaceholder');
+        const qualityList = document.getElementById('qualityList');
+        const cameraList = document.getElementById('cameraList');
+        const generateBtn = document.getElementById('generateBtn');
+        const copyTerminalBtn = document.getElementById('copyTerminalBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const generatedPrompt = document.getElementById('generatedPrompt');
+        const copyBtn = document.getElementById('copyBtn');
+        const closeModal = document.getElementById('closeModal');
+        
+        // Фокус на терминал
+        setTimeout(() => {
+            terminal.focus();
+        }, 100);
+        
+        // Управление плейсхолдером
+        terminal.addEventListener('input', () => {
+            if (terminal.textContent.trim() === '') {
+                terminalPlaceholder.style.display = 'block';
+            } else {
+                terminalPlaceholder.style.display = 'none';
+            }
+        });
+        
+        terminal.addEventListener('focus', () => {
+            if (terminal.textContent.trim() === '') {
+                terminalPlaceholder.style.display = 'block';
+            }
+        });
+        
+        // Данные пресетов качества (13 шт)
+        const qualityPresets = [
+            {
+                id: 1,
+                text: "preserve facial anatomy, maintain realistic facial proportions, anatomical correctness, no distortions",
+                comment: "🔒 ЗАБЛОКИРОВАН — всегда включен. Гарантирует правильные пропорции лица, отсутствие искажений. Для портретов обязательно.",
+                locked: true
+            },
+            {
+                id: 2,
+                text: "photorealistic, ultra-realistic rendering, natural textures, realistic shadows and highlights, believable scene",
+                comment: "📸 ФОТОРЕАЛИЗМ — делает картинку максимально реалистичной, с натуральными текстурами и освещением."
+            },
+            {
+                id: 3,
+                text: "ultra-detailed, high-resolution textures, fine details, intricate elements, micro details visible",
+                comment: "🔍 УЛЬТРА ДЕТАЛИЗАЦИЯ — прорабатывает мелкие детали, текстуры, элементы фона и объекта."
+            },
+            {
+                id: 4,
+                text: "8k resolution, extreme sharpness, full detail preservation, high pixel density, ultra HD",
+                comment: "🖼️ РАЗРЕШЕНИЕ 8K — супер резкость, пиксели прорисованы, идеальна для печати или крупных форматов."
+            },
+            {
+                id: 5,
+                text: "natural lighting, soft ambient light, realistic shadows, daylight illumination, natural reflections",
+                comment: "☀️ ЕСТЕСТВЕННОЕ ОСВЕЩЕНИЕ — дневной свет, мягкие тени, натуральные отражения. Используется для реалистичных сцен."
+            },
+            {
+                id: 6,
+                text: "cinematic lighting, dramatic lighting, volumetric light, soft shadows, high contrast, mood enhancement",
+                comment: "🎬 КИНЕМАТОГРАФИЧЕСКОЕ ОСВЕЩЕНИЕ — драматические тени, световые лучи, контраст. Для киношного настроения."
+            },
+            {
+                id: 7,
+                text: "sharp focus, crisp details, defined edges, precise object outlines, no blur",
+                comment: "🎯 ЧЕТКИЙ ФОКУС — все объекты в резкости, края определены, никаких размытностей."
+            },
+            {
+                id: 8,
+                text: "shallow depth of field, blurred background, subject isolation, creamy bokeh, focus on main object",
+                comment: "🌸 МАЛАЯ ГЛУБИНА РЕЗКОСТИ — размытый фон, выделение объекта, боке. Отлично для портретов."
+            },
+            {
+                id: 9,
+                text: "true-to-life colors, color accuracy, realistic color grading, natural saturation, faithful tones",
+                comment: "🎨 РЕАЛИСТИЧНЫЕ ЦВЕТА — естественная цветопередача, без перенасыщения, гармонично."
+            },
+            {
+                id: 10,
+                text: "cream bokeh, soft background blur, smooth out-of-focus highlights, creamy light circles",
+                comment: "✨ КРЕМОВОЕ БОКЕ — мягкий фон, плавные световые пятна, красиво смотрится на портретах и макро."
+            },
+            {
+                id: 11,
+                text: "subtle film grain, light texture overlay, analog film feel, fine grain, non-intrusive noise",
+                comment: "🎞️ ЛЕГКАЯ ПЛЕНОЧНАЯ ЗЕРНИСТОСТЬ — добавляет текстуру, атмосферу пленки, не мешает деталям."
+            },
+            {
+                id: 12,
+                text: "post-processing: color-corrected, HDR, subtle vignetting, sharpen, balanced contrast, tone mapping",
+                comment: "🔄 ПОСТОБРАБОТКА — цветокоррекция, HDR, лёгкая виньетка, повышение резкости, баланс контраста."
+            },
+            {
+                id: 13,
+                text: "macro skin structure, realistic skin pores, detailed skin texture, micro detail on skin, high fidelity",
+                comment: "👁️ МАКРО-СТРУКТУРА КОЖИ — проработка пор, микротекстуры кожи. Особенно для портретов крупным планом."
+            }
+        ];
+
+        // Данные пресетов камер (18 шт)
+        const cameraPresets = [
+            {
+                id: 1,
+                text: "camera:'Canon EOS R3', lens:'70-200mm f/2.8', aperture:'f/2.8', shutter:'1/1000', ISO:'100-400', ultra realistic photo, sharp focus, natural colors, cinematic lighting, high dynamic range, motion freeze",
+                comment: "⚡ СПОРТ, ДИНАМИКА — заморозка движения, резкость, киносвет"
+            },
+            {
+                id: 2,
+                text: "camera:'Canon EOS R3', lens:'24-70mm f/2.8', aperture:'f/2.8', shutter:'1/1000', ISO:'100-400', cinematic photo, balanced exposure, realistic lighting, smooth tones",
+                comment: "🎥 РЕПОРТАЖ, КИНЕМАТОГРАФ — мягкие тона, сбалансированная экспозиция"
+            },
+            {
+                id: 3,
+                text: "camera:'Canon EOS R5', lens:'85mm f/1.4', aperture:'f/1.8', ISO:'100', ultra high resolution, hyper detailed, soft bokeh background, realistic skin texture, studio lighting",
+                comment: "👤 ПОРТРЕТ СТУДИЙНЫЙ — гипердеталь, мягкий bokeh"
+            },
+            {
+                id: 4,
+                text: "camera:'Canon EOS R5', lens:'24-70mm f/2.8', aperture:'f/2.8', ISO:'100', realistic photo, smooth tones, cinematic look, professional lighting",
+                comment: "🌐 УНИВЕРСАЛ — кино-look, профессиональный свет"
+            },
+            {
+                id: 5,
+                text: "camera:'Canon EOS R6 Mark II', lens:'50mm f/1.2', aperture:'f/1.8', ISO:'100-800', realistic portrait, creamy bokeh, natural light, cinematic depth",
+                comment: "👤 ПОРТРЕТ — естественный свет, кремовый bokeh"
+            },
+            {
+                id: 6,
+                text: "camera:'Canon EOS R6 Mark II', lens:'24-105mm f/4', aperture:'f/4', ISO:'100-400', versatile photo, sharp focus, smooth colors, professional look",
+                comment: "🌅 УНИВЕРСАЛ ДНЕВНОЙ — чёткость, плавные цвета"
+            },
+            {
+                id: 7,
+                text: "camera:'Fujifilm GFX100S', lens:'110mm f/2', aperture:'f/2', ISO:'100', medium format, ultra detailed, creamy bokeh, luxury lighting, rich colors",
+                comment: "💎 СРЕДНИЙ ФОРМАТ — люкс-портрет, богатые цвета"
+            },
+            {
+                id: 8,
+                text: "camera:'Fujifilm GFX100S', lens:'32-64mm f/4', aperture:'f/4', ISO:'100', wide medium format, realistic detail, soft shadows, cinematic tones",
+                comment: "🌄 СРЕДНИЙ ФОРМАТ ШИРОКИЙ — мягкие тени, кино-тона"
+            },
+            {
+                id: 9,
+                text: "camera:'Nikon Z8', lens:'35mm f/1.8', aperture:'f/1.8', ISO:'100-400', street/portrait photo, natural colors, smooth bokeh, cinematic look",
+                comment: "🏙️ СТРИТ/ПОРТРЕТ — естественные цвета"
+            },
+            {
+                id: 10,
+                text: "camera:'Nikon Z8', lens:'85mm f/1.8', aperture:'f/1.8', ISO:'100-400', portrait, creamy bokeh, realistic skin, soft light, high detail",
+                comment: "👤 ПОРТРЕТ — кремовый bokeh, реалистичная кожа"
+            },
+            {
+                id: 11,
+                text: "camera:'Nikon Z9', lens:'70-200mm f/2.8', aperture:'f/2.8', shutter:'1/1000', ISO:'100-800', action shot, freeze motion, ultra sharp, high dynamic range",
+                comment: "⚡ ЭКШЕН — заморозка движения, HDR"
+            },
+            {
+                id: 12,
+                text: "camera:'Nikon Z9', lens:'24-70mm f/2.8', aperture:'f/2.8', ISO:'100-400', versatile photo, cinematic lighting, realistic colors, professional look",
+                comment: "📊 УНИВЕРСАЛ РЕПОРТАЖ — киносвет"
+            },
+            {
+                id: 13,
+                text: "camera:'Panasonic Lumix S5 II', lens:'24-70mm f/2.8', aperture:'f/2.8', ISO:'100-400', cinematic photo, film color grading, soft shadows, smooth depth of field",
+                comment: "🎬 КИНО-ПЛЁНКА — мягкие тени, film grading"
+            },
+            {
+                id: 14,
+                text: "camera:'Sony A1', lens:'24-70mm f/2.8', aperture:'f/2.8', ISO:'100-400', ultra detailed, sharp focus, professional lighting, cinematic realism",
+                comment: "🔍 УЛЬТРАДЕТАЛЬ — профессиональный свет"
+            },
+            {
+                id: 15,
+                text: "camera:'Sony A1', lens:'70-200mm f/2.8', aperture:'f/2.8', ISO:'100-400', action freeze, high dynamic range, realistic colors, cinematic look",
+                comment: "⚡ ЭКШЕН — заморозка, HDR, кино-look"
+            },
+            {
+                id: 16,
+                text: "camera:'Sony A7 IV', lens:'24-70mm f/2.8', aperture:'f/2.8', ISO:'100-800', realistic photo, smooth bokeh, soft light, professional look",
+                comment: "🌇 УНИВЕРСАЛ — мягкий свет, плавный bokeh"
+            },
+            {
+                id: 17,
+                text: "camera:'Sony A7R V', lens:'85mm f/1.4', aperture:'f/1.4', ISO:'100', ultra high resolution, creamy bokeh, hyper realistic, studio lighting",
+                comment: "💎 ГИПЕРРЕАЛИЗМ СТУДИЙНЫЙ — кремовый bokeh"
+            },
+            {
+                id: 18,
+                text: "camera:'Sony A7R V', lens:'50mm f/1.2', aperture:'f/1.4', ISO:'100', portrait, soft bokeh, ultra detailed, professional studio light",
+                comment: "👤 ПОРТРЕТ СТУДИЙНЫЙ — ультрадеталь"
+            }
+        ];
+
+        let selectedQuality = new Set([1]); // Первый пресет заблокирован и выбран
+        let selectedCamera = new Set();
+
+        // Создаем плитки качества
+        qualityPresets.forEach(preset => {
+            const tile = document.createElement('div');
+            tile.className = 'glass-tile';
+            if (preset.locked) {
+                tile.classList.add('selected');
+            }
+            tile.dataset.tip = preset.comment;
+            
+            tile.innerHTML = `
+                <div class="preset-number">${preset.id}.</div>
+                <div class="check-wrapper">
+                    <input type="checkbox" class="custom-check" 
+                           id="quality-${preset.id}" 
+                           ${preset.locked ? 'checked disabled' : ''}>
+                </div>
+                <span class="p-text">${preset.text}</span>
+            `;
+            
+            tile.addEventListener('click', (e) => {
+                if (e.target.type !== 'checkbox' && !preset.locked) {
+                    const checkbox = tile.querySelector('.custom-check');
+                    checkbox.checked = !checkbox.checked;
+                    updateSelection(preset.id, 'quality', checkbox.checked);
+                }
+            });
+            
+            const checkbox = tile.querySelector('.custom-check');
+            checkbox.addEventListener('change', (e) => {
+                if (!preset.locked) {
+                    updateSelection(preset.id, 'quality', e.target.checked);
+                }
+            });
+            
+            qualityList.appendChild(tile);
+        });
+
+        // Создаем плитки камер
+        cameraPresets.forEach(preset => {
+            const tile = document.createElement('div');
+            tile.className = 'glass-tile';
+            tile.dataset.tip = preset.comment;
+            
+            tile.innerHTML = `
+                <div class="preset-number">${preset.id}.</div>
+                <div class="check-wrapper">
+                    <input type="checkbox" class="custom-check" id="camera-${preset.id}">
+                </div>
+                <span class="p-text">${preset.text}</span>
+            `;
+            
+            tile.addEventListener('click', (e) => {
+                if (e.target.type !== 'checkbox') {
+                    const checkbox = tile.querySelector('.custom-check');
+                    checkbox.checked = !checkbox.checked;
+                    updateSelection(preset.id, 'camera', checkbox.checked);
+                }
+            });
+            
+            const checkbox = tile.querySelector('.custom-check');
+            checkbox.addEventListener('change', (e) => {
+                updateSelection(preset.id, 'camera', e.target.checked);
+            });
+            
+            cameraList.appendChild(tile);
+        });
+
+        // Обновление выбора
+        function updateSelection(id, type, isSelected) {
+            const tile = document.querySelector(`#${type}-${id}`).closest('.glass-tile');
+            
+            if (isSelected) {
+                if (type === 'quality') selectedQuality.add(id);
+                else selectedCamera.add(id);
+                tile.classList.add('selected');
+            } else {
+                if (type === 'quality') selectedQuality.delete(id);
+                else selectedCamera.delete(id);
+                tile.classList.remove('selected');
+            }
+        }
+
+        // Функция показа уведомления (минималистичный стиль)
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 2800);
+        }
+
+        // Генерация промпта
+        generateBtn.addEventListener('click', () => {
+            let userText = terminal.textContent.trim();
+            
+            if (!userText || userText === '') {
+                showNotification('Введите описание в терминале');
+                terminal.focus();
+                return;
+            }
+            
+            // Генерируем промпт в одну строку с кавычками
+            let promptParts = [];
+            promptParts.push(userText);
+            
+            // Добавляем выбранные пресеты качества
+            if (selectedQuality.size > 0) {
+                const qualityTexts = Array.from(selectedQuality).sort((a,b) => a-b).map(id => {
+                    const preset = qualityPresets.find(p => p.id === id);
+                    return preset.text;
+                });
+                promptParts.push(...qualityTexts);
+            }
+            
+            // Добавляем выбранные пресеты камер
+            if (selectedCamera.size > 0) {
+                const cameraTexts = Array.from(selectedCamera).sort((a,b) => a-b).map(id => {
+                    const preset = cameraPresets.find(p => p.id === id);
+                    return preset.text;
+                });
+                promptParts.push(...cameraTexts);
+            }
+            
+            const finalPrompt = promptParts.join(', ');
+            const formattedPrompt = `"${finalPrompt}"`;
+            
+            // Показываем модальное окно
+            generatedPrompt.textContent = formattedPrompt;
+            modalOverlay.style.display = 'flex';
+            
+            // Автоматически копируем в буфер обмена
+            navigator.clipboard.writeText(finalPrompt).then(() => {
+                showNotification('Промпт сгенерирован и скопирован');
+            });
+        });
+
+        // Копирование текста из терминала
+        copyTerminalBtn.addEventListener('click', () => {
+            const text = terminal.textContent.trim();
+            
+            if (!text || text === '') {
+                showNotification('Нет текста для копирования');
+                return;
+            }
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showNotification('Текст скопирован');
+            });
+        });
+
+        // Очистка терминала
+        clearBtn.addEventListener('click', () => {
+            terminal.textContent = '';
+            terminalPlaceholder.style.display = 'block';
+            terminal.focus();
+            showNotification('Терминал очищен');
+        });
+
+        // Сохранение в файл
+        saveBtn.addEventListener('click', () => {
+            let userText = terminal.textContent.trim();
+            
+            if (!userText || userText === '') {
+                showNotification('Введите описание для сохранения');
+                return;
+            }
+            
+            // Генерируем промпт для сохранения
+            let promptParts = [];
+            promptParts.push(userText);
+            
+            if (selectedQuality.size > 0) {
+                const qualityTexts = Array.from(selectedQuality).sort((a,b) => a-b).map(id => {
+                    const preset = qualityPresets.find(p => p.id === id);
+                    return preset.text;
+                });
+                promptParts.push(...qualityTexts);
+            }
+            
+            if (selectedCamera.size > 0) {
+                const cameraTexts = Array.from(selectedCamera).sort((a,b) => a-b).map(id => {
+                    const preset = cameraPresets.find(p => p.id === id);
+                    return preset.text;
+                });
+                promptParts.push(...cameraTexts);
+            }
+            
+            const finalPrompt = promptParts.join(', ');
+            const formattedPrompt = `"${finalPrompt}"`;
+            
+            // Создаем имя файла с датой и временем
+            const now = new Date();
+            const dateStr = now.toISOString()
+                .replace(/T/, '-')
+                .replace(/\..+/, '')
+                .replace(/:/g, '-');
+            
+            const filename = `Prompt-${dateStr}.md`;
+            
+            // Создаем и скачиваем файл
+            const blob = new Blob([formattedPrompt], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification(`Файл ${filename} сохранён`);
+        });
+
+        // Копирование промпта из модального окна
+        copyBtn.addEventListener('click', () => {
+            const text = generatedPrompt.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showNotification('Промпт скопирован');
+            });
+        });
+
+        // Закрытие модального окна
+        closeModal.addEventListener('click', () => {
+            modalOverlay.style.display = 'none';
+        });
+
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                modalOverlay.style.display = 'none';
+            }
+        });
+
+        // Закрытие по Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalOverlay.style.display === 'flex') {
+                modalOverlay.style.display = 'none';
+            }
+        });
+    });
+</script>
+</body>
+</html>
